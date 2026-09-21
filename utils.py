@@ -523,23 +523,17 @@ class MessageHandlers:
         # handle ping interactions
         from random import choice
         import asyncio
-        import re
+        from re import compile, IGNORECASE
 
-        if not bot_user or not message.content:
+        gojo = message.guild.me
+        if not gojo:
             return
 
-        if not any(mention.id == bot_user.id for mention in message.mentions):
-            return
-
-        after_mention = re.sub(rf"<@!?{bot_user.id}>\s*", "", message.content, count=1).strip()
-        if not after_mention and bot_user.mention in message.content:
-            after_mention = message.content.replace(bot_user.mention, "", 1).strip()
-
-        is_this_true = re.fullmatch(r"is this true[\s\?\!\.\,]*", after_mention, re.IGNORECASE)
-
-        if is_this_true:
-            if not reply_choices:
-                return
+        content = message.content.strip()
+        
+        # "is this true" pattern
+        the_thing = compile(rf"<@!?{gojo.id}>\s+is this true[\s\?\!\.\,]*$", IGNORECASE)
+        if the_thing.fullmatch(content):
             if assert_cooldown("itt", message.author.id) == 0:
                 async with message.channel.typing():
                     await asyncio.sleep(1)
@@ -547,15 +541,16 @@ class MessageHandlers:
             else:
                 await shark_react(message)
             return
-
-        if not reactions:
-            return
-        if assert_cooldown("react", message.author.id) == 0:
-            async with message.channel.typing():
-                await asyncio.sleep(3)
-                await message.reply(choice(reactions), mention_author=False)
-        else:
-            await shark_react(message)
+        
+        # general ping pattern
+        the_thing2 = compile(rf"<@!?{gojo.id}>\s+.+", IGNORECASE)
+        if the_thing2.fullmatch(content):
+            if assert_cooldown("react", message.author.id) == 0:
+                async with message.channel.typing():
+                    await asyncio.sleep(3)
+                    await message.reply(choice(reactions), mention_author=False)
+            else:
+                await shark_react(message)
 
 # use() handler class
 class EconomyUseHandlers:
