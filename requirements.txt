@@ -13,4 +13,4 @@ scdl
 audioop-lts
 edge-tts
 deno
-davey
+davey>=0.1.6,<0.2
