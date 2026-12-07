@@ -6,3 +6,4 @@
 .gojo translate (phrase)
 .gojo uptime
 .gojo currency (number) (original currency) (new currency)
+.gojo define (word)
