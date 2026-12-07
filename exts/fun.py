@@ -94,7 +94,7 @@ class Fun(commands.Cog):
 
     @commands.command(name='who')
     async def who(self, ctx):
-        return await reply(ctx, f"`{ctx.message.content[3:]}`? {random.choice([member.display_name for member in ctx.message.guild.members if not member.bot])}")
+        return await reply(ctx, f"`{ctx.message.content[6:]}`? {random.choice([member.display_name for member in ctx.message.guild.members if not member.bot])}")
         
     @commands.command(name='howgay')
     async def howgay(self, ctx, member:discord.Member=None):
@@ -146,7 +146,7 @@ class Fun(commands.Cog):
             return await error(ctx, "You need to give me a question to respond to")
         
         responses = ['Hell yeah!', 'It is certain.', 'Without a doubt.', 'You may rely on it.', 'Yes, definitely.', 'It is decidedly so.', 'As I see it, yes.', 'Most likely.', 'Yes.', 'Outlook good.', 'Signs point to yes.', 'You already know the answer.', 'Reply hazy, try again.', 'Better not tell you now.', 'Ask again later.', 'Cannot predict now.', 'Concentrate and ask again.', 'Don\'t count on it.', 'Outlook not so good.', 'My sources say no.', 'Very doubtful.', 'My reply is no.', 'No.', 'Oh god, no.']
-        return await reply(ctx, f"🎱 `{ctx.message.content[9:]}` 🎱\n{random.choice(responses)}")
+        return await reply(ctx, f"🎱 `{ctx.message.content[12:]}` 🎱\n{random.choice(responses)}")
 
     @commands.command(name='trivia')
     async def trivia(self, ctx, type:str = None):
