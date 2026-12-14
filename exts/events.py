@@ -27,6 +27,7 @@ class Events(commands.Cog):
         if not message.guild or message.author.bot:
             return
 
+        await MessageHandlers.passive_tts(message, self.bot)
         await MessageHandlers.custom_commands(message, lists)
         await MessageHandlers.phrase_triggers(message)
         await MessageHandlers.ping_responses(message, self.bot.user, self.reply_choices, self.reactions)
@@ -80,6 +81,8 @@ class Events(commands.Cog):
     @commands.Cog.listener()
     async def on_member_join(self, member):
         if not member.bot:
+            if str(member.id) not in lists["tts"]:
+                set_list_entry("tts", member.id, 0)
             try:
                 peep_role = discord.utils.get(member.guild.roles, name="Peep")
                 await member.add_roles(peep_role)
@@ -109,15 +112,16 @@ class Events(commands.Cog):
     
     @commands.Cog.listener()
     async def on_member_remove(self, member):
-        listsToCheck = ["coins", "bank", "shell", "bomb", "ticket", "letter", "banana", "voice", "voucher"]
-        for list in listsToCheck:
-            csv = pd.read_csv(f'csv/{list}.csv')
+        lists_to_check = [name for name in files if name not in {"commands", "channel"}]
+        for name in lists_to_check:
+            csv = pd.read_csv(f'csv/{name}.csv')
             csv = csv[csv['user_id'] != member.id]
-            csv.to_csv(f'csv/{list}.csv', index=False)
-            create_list(list)
-        csv = pd.read_csv(f'csv/birthdays.csv')
+            csv.to_csv(f'csv/{name}.csv', index=False)
+            create_list(name)
+        csv = pd.read_csv('csv/birthdays.csv')
         csv = csv[csv['user_id'] != member.id]
-        csv.to_csv(f'csv/{list}.csv', index=False)
+        csv.to_csv('csv/birthdays.csv', index=False)
+        user_info.pop(member.id, None)
         create_birthday_list()
 
     @tasks.loop(seconds=1)

@@ -13,5 +13,6 @@
 .gojo grabber (platform) (song name)
 .gojo mix ([Optional] (music volume) (TTS volume))
 .gojo voice ([Optional] male/female 1-3)
-.gojo tts (message)
+.gojo channel
+.gojo tts
 

@@ -2,7 +2,6 @@ import discord
 
 from discord.ext import commands
 from asyncio import subprocess, create_subprocess_shell
-from datetime import datetime
 
 from utils import *
 

@@ -1,11 +1,7 @@
 import discord
 import math
-import csv
 import os
-import re
 import asyncio
-import edge_tts
-import tempfile
 import nacl # necessary for opus
 # davey included in requirements.txt but doesn't need to be imported (yet)
 
@@ -48,37 +44,46 @@ class Music(commands.Cog):
                 _tts_text, temp_file_name, _was_playing, _was_paused, _current_song = tts_item
                 
                 try:
-                    # decide whether to mix over music or play tts alone
-                    mixer_available = bool(getattr(voice_state, 'mixer', None))
-                    music_currently_playing = bool(voice_state.voice and voice_state.voice.is_playing())
-                    
-                    if not voice_state.voice or not (mixer_available and music_currently_playing):
-                        # no active music pipeline – just play tts directly and wait for it to finish
-                        source = discord.FFmpegPCMAudio(temp_file_name)
-                        done = asyncio.Event()
-                        
-                        def after_direct(error):
+                    voice_client = getattr(voice_state, "voice", None)
+                    if not voice_client or not voice_client.is_connected():
+                        if os.path.exists(temp_file_name):
+                            os.remove(temp_file_name) # if needed to be honest
+                    else:
+                        # decide whether to mix over music or play tts alone
+                        mixer_available = bool(getattr(voice_state, 'mixer', None))
+                        music_currently_playing = voice_client.is_playing()
+
+                        if not (mixer_available and music_currently_playing):
+                            # if no active music pipeline, just play tts directly and wait for it to finish
+                            source = discord.FFmpegPCMAudio(temp_file_name)
+                            done = asyncio.Event()
+                            loop = asyncio.get_running_loop()
+
+                            def after_direct(error):
+                                try:
+                                    if os.path.exists(temp_file_name):
+                                        os.remove(temp_file_name)
+                                except:
+                                    pass
+                                if error:
+                                    print(f'{Style.BRIGHT}TTS Error{Style.RESET_ALL}: {error}')
+                                try:
+                                    loop.call_soon_threadsafe(done.set)
+                                except RuntimeError:
+                                    pass
+
+                            voice_client.play(source, after=after_direct)
+                            await done.wait()
+                        else:
+                            # use the mixed audio pipeline, where we add tts on top of currently playing music
+                            source = discord.FFmpegPCMAudio(temp_file_name)
+                            done_event = voice_state.mixer.start_tts(source)
+                            await done_event.wait()
                             try:
                                 if os.path.exists(temp_file_name):
                                     os.remove(temp_file_name)
                             except:
                                 pass
-                            if error:
-                                print(f'{Style.BRIGHT}TTS Error{Style.RESET_ALL}: {error}')
-                            done.set()
-                        
-                        voice_state.voice.play(source, after=after_direct)
-                        await done.wait()
-                    else:
-                        # use the mixed audio pipeline, where we add tts on top of currently playing music
-                        source = discord.FFmpegPCMAudio(temp_file_name)
-                        done_event = voice_state.mixer.start_tts(source)
-                        await done_event.wait()
-                        try:
-                            if os.path.exists(temp_file_name):
-                                os.remove(temp_file_name)
-                        except:
-                            pass
                     
                 except Exception as e:
                     # clean up on error
@@ -148,7 +153,7 @@ class Music(commands.Cog):
     @commands.command(name='pause')
     async def _pause(self, ctx: commands.Context):
         if ctx.voice_client:
-            if ctx.voice_client.channel != ctx.author.voice.channel or ctx.author.voice is None:
+            if ctx.author.voice is None or ctx.voice_client.channel != ctx.author.voice.channel:
                 return await error(ctx, 'You\'re not in my voice channel')
         if ctx.voice_state.is_playing and ctx.voice_state.voice.is_playing():
             ctx.voice_state.voice.pause()
@@ -159,7 +164,7 @@ class Music(commands.Cog):
     @commands.command(name='resume')
     async def _resume(self, ctx: commands.Context):
         if ctx.voice_client:
-            if ctx.voice_client.channel != ctx.author.voice.channel or ctx.author.voice is None:
+            if ctx.author.voice is None or ctx.voice_client.channel != ctx.author.voice.channel:
                 return await error(ctx, 'You\'re not in my voice channel')
         if ctx.voice_state.is_playing and ctx.voice_state.voice.is_paused():
             ctx.voice_state.voice.resume()
@@ -170,7 +175,7 @@ class Music(commands.Cog):
     @commands.command(name='stop')
     async def _stop(self, ctx: commands.Context):
         if ctx.voice_client:
-            if ctx.author.voice and ctx.voice_client.channel != ctx.author.voice.channel or ctx.author.voice is None:
+            if ctx.author.voice is None or ctx.voice_client.channel != ctx.author.voice.channel:
                 return await error(ctx, 'You\'re not in my voice channel')
         if ctx.voice_state.is_playing:
             ctx.voice_state.songs.clear_with_cleanup()
@@ -184,7 +189,7 @@ class Music(commands.Cog):
         voter = ctx.message.author
         djRole = discord.utils.get(ctx.guild.roles, name="DJ")
         if ctx.voice_client:
-            if ctx.voice_client.channel != voter.voice.channel or voter.voice is None:
+            if voter.voice is None or ctx.voice_client.channel != voter.voice.channel:
                 return await error(ctx, 'You\'re not in my voice channel')
         if not ctx.voice_state.is_playing:
             return await error(ctx, 'I\'m not playing any music right now')
@@ -351,21 +356,23 @@ class Music(commands.Cog):
         alias = voice_id_to_alias[voice_id]
         return await reply(ctx, f"Your TTS voice is now **{alias}**!")
 
+    @commands.command(name='channel')
+    async def _channel(self, ctx: commands.Context):
+        if not ctx.author.guild_permissions.administrator:
+            return await error(ctx, "Only administrators can configure the TTS channel")
+
+        channel = ctx.channel
+        set_list_entry("channel", ctx.guild.id, channel.id)
+        await ctx.message.add_reaction('✅')
+        return await ctx.message.delete(delay=3)
+
     @commands.command(name='tts')
-    async def _tts(self, ctx: commands.Context, *, message: str):
-        if not ctx.voice_state.voice: # bot not in vc at all
-            return await error(ctx, 'I\'m not connected to a voice channel')
-        if ctx.voice_client:
-            if ctx.author.voice is None: # user not in vc at all but bot is
-                return await error(ctx, 'You\'re not connected to a voice channel')
-            elif ctx.voice_client.channel != ctx.author.voice.channel: # user in different vc than bot
-                return await error(ctx, 'I\'m already in a different voice channel')
-        
-        success, err = await enqueue_tts_message(ctx, message, self.tts_queue, self.tts_processing, lambda: self.bot.loop.create_task(self.process_tts_queue(ctx.voice_state)))
-        
-        if not success:
-            return await error(ctx, err)
-        return await ctx.message.add_reaction('✅')
+    async def _tts(self, ctx: commands.Context):
+        if await get_list_entry("tts", ctx.author.id) == 0:
+            set_list_entry("tts", ctx.author.id, 1)
+            return await reply(ctx, "You are now opted in for TTS.")
+        set_list_entry("tts", ctx.author.id, 0)
+        return await reply(ctx, "You are now opted out of TTS.")
 
 
 async def setup(bot):

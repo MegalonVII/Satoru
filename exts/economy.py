@@ -3,7 +3,6 @@ import random
 
 from discord.ext import commands
 from asyncio import sleep
-from math import ceil
 
 from utils import *
 
@@ -72,7 +71,7 @@ class Economy(commands.Cog):
                 return await reply(ctx, f"You tried stealing {random_steal} {gojo_washington_word(random_steal)} {gojowashington} from {target.name}, but they don't have enough {gojo_washington_word()} on hand...") # successful steal, but couldn't do it
 
             lost_coins = random.randint(1, 100)
-            if dual_spend(ctx.author.id, lost_coins): # unsuccessful steal
+            if await dual_spend(ctx.author.id, lost_coins): # unsuccessful steal
                 add_coins(target.id, lost_coins)
                 return await reply(ctx, f"You got caught trying to steal {lost_coins} {gojo_washington_word(lost_coins)} {gojowashington} from {target.name}! You were forced to pay them back instead...")
             return await reply(ctx, f"You got caught trying to steal {lost_coins} {gojo_washington_word(lost_coins)} {gojowashington} from {target.name}! However, you weren't able to pay them back...") # successful steal, couldn't pay back
@@ -98,7 +97,7 @@ class Economy(commands.Cog):
                     stolen_funds(ctx.author.id, int(lists['bank'][str(ctx.author.id)]))
                     return await reply(ctx, "Unsuccessful heist! <:PoM:888677251615449158> arrested you! You couldn't pay a bail, however, so you paid what little you had left and wrote an IOU...") # unsuccessful, clears out what little you have, brokie
 
-                if dual_spend(ctx.author.id, bailAmt):
+                if await dual_spend(ctx.author.id, bailAmt):
                     return await reply(ctx, f"Unsuccessful heist! <:PoM:888677251615449158> arrested you! You paid {bailAmt} {gojo_washington_word(bailAmt)} {gojowashington} as bail...") # unsuccessful, pays 20% of total balance
 
     @commands.command(name='deposit', aliases=['dep'])

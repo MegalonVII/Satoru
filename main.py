@@ -4,7 +4,6 @@ import logging
 from discord.ext import commands
 from os import getenv
 from dotenv import load_dotenv
-from sys import exit
 from datetime import datetime
 
 from utils import *
@@ -65,13 +64,15 @@ async def on_ready():
     for file in files: # creates all lists wom stores
         create_list(file)
     create_birthday_list()
+
+    guild = bot.guilds[0] # strip
+    if str(guild.id) not in lists["channel"]:
+        set_list_entry("channel", guild.id, guild.text_channels[0].id)
       
-    try:
-        for extension in extensions: # loads extensions for other commands
-            await bot.load_extension(f'exts.{extension}')
-    except Exception as e:
-        print(e)
-        exit(1)
+    for extension in extensions: # loads extensions once, including after reconnects
+        extension_name = f'exts.{extension}'
+        if extension_name not in bot.extensions:
+            await bot.load_extension(extension_name)
 
     for member in bot.guilds[0].members:
         if not member.bot:
@@ -81,8 +82,11 @@ async def on_ready():
                 add_coins(id, 100)
             if not id_str in lists["bank"].keys():
                 direct_to_bank(id, 0)
+            if id_str not in lists["tts"].keys():
+                set_list_entry("tts", id, 0)
 
     __import__("utils").starttime = datetime.now(timezone(login_timezone))
+    discord.opus.load_opus('/opt/homebrew/lib/libopus.0.dylib')
 
     return print(f"Logged in as: {bot.user.name}\nID: {bot.user.id}\n" + get_login_time(login_timezone)) # fully logged in with everything loaded in the backend
 
@@ -93,5 +97,5 @@ async def main():
 
 try:
     asyncio.run(main())
-except:
+except KeyboardInterrupt:
     pass
