@@ -86,7 +86,6 @@ async def on_ready():
                 set_list_entry("tts", id, False)
 
     __import__("utils").starttime = datetime.now(timezone(login_timezone))
-    discord.opus.load_opus('/opt/homebrew/lib/libopus.0.dylib')
 
     return print(f"Logged in as: {bot.user.name}\nID: {bot.user.id}\n" + get_login_time(login_timezone)) # fully logged in with everything loaded in the backend
 
