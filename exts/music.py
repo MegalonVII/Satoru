@@ -368,10 +368,10 @@ class Music(commands.Cog):
 
     @commands.command(name='tts')
     async def _tts(self, ctx: commands.Context):
-        if await get_list_entry("tts", ctx.author.id) == 0:
-            set_list_entry("tts", ctx.author.id, 1)
+        if not await get_list_entry("tts", ctx.author.id):
+            set_list_entry("tts", ctx.author.id, True)
             return await reply(ctx, "You are now opted in for TTS.")
-        set_list_entry("tts", ctx.author.id, 0)
+        set_list_entry("tts", ctx.author.id, False)
         return await reply(ctx, "You are now opted out of TTS.")
 
 

@@ -83,7 +83,7 @@ async def on_ready():
             if not id_str in lists["bank"].keys():
                 direct_to_bank(id, 0)
             if id_str not in lists["tts"].keys():
-                set_list_entry("tts", id, 0)
+                set_list_entry("tts", id, False)
 
     __import__("utils").starttime = datetime.now(timezone(login_timezone))
     discord.opus.load_opus('/opt/homebrew/lib/libopus.0.dylib')

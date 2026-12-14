@@ -84,17 +84,17 @@ class Economy(commands.Cog):
             if random.randint(1, 100) == 1: # successful heist
                 total = 0
                 for key in lists['bank'].keys():
-                    amount = int(lists['bank'][key])
+                    amount = await get_list_entry("bank", int(key))
                     if stolen_funds(int(key), amount):
                         total += amount
                         add_coins(ctx.author.id, amount)
                 return await reply(ctx, f"Successful heist! {total} {gojo_washington_word(total)} {gojowashington}!")
             else: # unsuccesful heist
-                bailAmt = (int(lists['coins'][str(ctx.author.id)]) + int(lists['bank'][str(ctx.author.id)])) // 5
+                bailAmt = (await get_list_entry("coins", ctx.author.id) + await get_list_entry("bank", ctx.author.id)) // 5
 
                 if bailAmt == 0: # total balance less than 5
-                    subtract_coins(ctx.author.id, int(lists['coins'][str(ctx.author.id)]))
-                    stolen_funds(ctx.author.id, int(lists['bank'][str(ctx.author.id)]))
+                    subtract_coins(ctx.author.id, await get_list_entry("coins", ctx.author.id))
+                    stolen_funds(ctx.author.id, await get_list_entry("bank", ctx.author.id))
                     return await reply(ctx, "Unsuccessful heist! <:PoM:888677251615449158> arrested you! You couldn't pay a bail, however, so you paid what little you had left and wrote an IOU...") # unsuccessful, clears out what little you have, brokie
 
                 if await dual_spend(ctx.author.id, bailAmt):
@@ -124,7 +124,7 @@ class Economy(commands.Cog):
                 return await error(ctx, "Insufficient funds")
         for userID in lists['coins'].keys():
             if str(member.id) == userID:
-                balance = int(lists['coins'][str(member.id)])
+                balance = await get_list_entry("coins", member.id)
                 if not member == ctx.author:
                     return await reply(ctx, f"{member.name} has {balance} {gojo_washington_word(balance)} {gojowashington}!")
                 return await reply(ctx, f"You have {balance} {gojo_washington_word(balance)} {gojowashington}!")
@@ -134,7 +134,7 @@ class Economy(commands.Cog):
     async def bankbalance(self, ctx):
         for userID in lists['bank'].keys():
             if str(ctx.author.id) == userID:
-                balance = int(lists['bank'][str(ctx.author.id)])
+                balance = await get_list_entry("bank", ctx.author.id)
                 return await reply(ctx, f"You have {balance} {gojo_washington_word(balance)} {gojowashington} in the bank!")
         return await error(ctx, "Get some bread, broke ass")
 
@@ -198,7 +198,7 @@ class Economy(commands.Cog):
             inventorySTR = "You have...\n\n"
             async with ctx.typing():
                 for item in self.items:
-                    inventorySTR += f'{int(lists[item].get(str(ctx.author.id), 0))} {item}s\n'
+                    inventorySTR += f'{await get_list_entry(item, ctx.author.id)} {item}s\n'
             return await reply(ctx, inventorySTR)
 
     @commands.command(name='use')

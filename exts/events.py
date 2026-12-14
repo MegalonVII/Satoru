@@ -82,7 +82,7 @@ class Events(commands.Cog):
     async def on_member_join(self, member):
         if not member.bot:
             if str(member.id) not in lists["tts"]:
-                set_list_entry("tts", member.id, 0)
+                set_list_entry("tts", member.id, False)
             try:
                 peep_role = discord.utils.get(member.guild.roles, name="Peep")
                 await member.add_roles(peep_role)

@@ -550,7 +550,7 @@ class MessageHandlers:
     async def passive_tts(message: discord.Message, bot: commands.Bot):
         if await get_list_entry("channel", message.guild.id) != message.channel.id:
             return
-        if await get_list_entry("tts", message.author.id) != 1:
+        if not await get_list_entry("tts", message.author.id):
             return
 
         prefixes = await bot.get_prefix(message)
@@ -669,7 +669,7 @@ class EconomyUseHandlers:
     async def _use_bomb(ctx: commands.Context, item: str):
         if subtract_item(item, ctx.author.id, 1):
             target_id = random.choice([key for key in lists["bank"].keys() if not key == str(ctx.author.id)])
-            balance = int(lists["bank"][target_id])
+            balance = await get_list_entry("bank", int(target_id))
             target_id = int(target_id)
             stolen = balance // 2
             member = discord.utils.get(ctx.guild.members, id=target_id)
@@ -730,10 +730,10 @@ class EconomyUseHandlers:
     async def _use_shell(ctx: commands.Context, item: str):
         if subtract_item(item, ctx.author.id, 1):
             target = random.choice([member for member in ctx.guild.members if not member.bot and not member == ctx.author])
-            balance = int(lists["coins"][str(target.id)])
+            balance = await get_list_entry("coins", target.id)
             if balance % 2 == 1:
                 add_coins(target.id, 1)
-                balance = int(lists["coins"][str(target.id)])
+                balance = await get_list_entry("coins", target.id)
             if subtract_coins(target.id, int(balance // 2)):
                 add_coins(ctx.author.id, int(balance // 2))
                 return await reply(ctx, f"{target.name} got hit by a {item}! You received {balance // 2} {gojo_washington_word(balance // 2)} {gojowashington} from them!")
@@ -1397,10 +1397,23 @@ def update_birthday(user_id: int, birthdate: str, tz: str):
 async def reply(ctx, content: str):
     return await ctx.reply(content, mention_author=False)
 
-async def get_list_entry(filename: str, user_id: int) -> int:
-    return int(lists[filename].get(str(user_id), 0))
+async def get_list_entry(filename: str, user_id: int) -> Union[int, str, bool]:
+    value = lists[filename].get(str(user_id), 0)
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    normalized = str(value).strip().lower()
+    if normalized in {"true", "yes", "on"}:
+        return True
+    if normalized in {"false", "no", "off", "", "none"}:
+        return False
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return str(value)
 
-def set_list_entry(filename: str, user_id: int, value: Union[int, str], value_column: Optional[str] = None):
+def set_list_entry(filename: str, user_id: int, value: Union[int, str, bool], value_column: Optional[str] = None):
     value_column = value_column or f'{filename}s'
     fieldnames = ['user_id', value_column]
     file_path = f'csv/{filename}.csv'
