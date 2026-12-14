@@ -546,6 +546,20 @@ def build_definition_embed(entry: dict) -> discord.Embed | None:
 # all sorts of classes for specific functions
 # on_message() handler class
 class MessageHandlers:
+    TTS_NON_SPEECH_PATTERN = re.compile(
+        r"<a?:[^:\s]+:\d+>|<#\d+>|"
+        r"(?:https?://|www\.)\S+|(?<!@)\b[\w.-]+\.[a-zA-Z]{2,}(?:/\S*)?|"
+        r"[#*0-9]\uFE0F?\u20E3|"
+        r"[\U0001F000-\U0001FAFF\U0001F1E6-\U0001F1FF"
+        r"\u00A9\u00AE\u203C\u2049\u2122\u2139"
+        r"\u2194-\u2199\u21A9-\u21AA\u231A-\u231B\u2328\u23CF"
+        r"\u23E9-\u23F3\u23F8-\u23FA\u24C2\u25AA-\u25AB\u25B6\u25C0"
+        r"\u25FB-\u25FE\u2600-\u27BF\u2934-\u2935\u2B05-\u2B07"
+        r"\u2B1B-\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299"
+        r"\u200D\uFE0E\uFE0F\u20E3\U000E0020-\U000E007F]+",
+        flags=re.IGNORECASE,
+    )
+
     @staticmethod
     async def passive_tts(message: discord.Message, bot: commands.Bot):
         if await get_list_entry("channel", message.guild.id) != message.channel.id:
@@ -566,7 +580,7 @@ class MessageHandlers:
         if not message.author.voice or message.author.voice.channel.id != voice_state.voice.channel.id:
             return
 
-        readable_text = re.sub(r"(?:https?://|www\.)\S+|(?<!@)\b[\w.-]+\.[a-zA-Z]{2,}(?:/\S*)?", " ", message.content, flags=re.IGNORECASE).strip()
+        readable_text = MessageHandlers.TTS_NON_SPEECH_PATTERN.sub(" ", message.content).strip()
         if not readable_text:
             return
 
