@@ -114,11 +114,18 @@ class Events(commands.Cog):
     async def on_member_remove(self, member):
         lists_to_check = [name for name in files if name not in {"commands", "channel"}]
         for name in lists_to_check:
-            csv = pd.read_csv(f'csv/{name}.csv')
+            try:
+                csv = pd.read_csv(f'csv/{name}.csv')
+            except pd.errors.EmptyDataError:
+                continue
             csv = csv[csv['user_id'] != member.id]
             csv.to_csv(f'csv/{name}.csv', index=False)
             create_list(name)
-        csv = pd.read_csv('csv/birthdays.csv')
+        try:
+            csv = pd.read_csv('csv/birthdays.csv')
+        except pd.errors.EmptyDataError:
+            user_info.pop(member.id, None)
+            return
         csv = csv[csv['user_id'] != member.id]
         csv.to_csv('csv/birthdays.csv', index=False)
         user_info.pop(member.id, None)

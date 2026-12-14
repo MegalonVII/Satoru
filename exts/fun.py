@@ -87,8 +87,8 @@ class Fun(commands.Cog):
             pokData = pokRes.json()
 
             shinyInt = random.randint(1, 512)
-            embed, shiny = build_pokedex_embed(pokemon, data, encData, pokData, index, shinyInt)
-            if shiny:
+            embed, shiny_content = build_pokedex_embed(pokemon, data, encData, pokData, index, shinyInt)
+            if shiny_content:
                 return await ctx.reply(content=shiny_content, embed=embed, mention_author=False)
             return await ctx.reply(embed=embed, mention_author=False)
 
