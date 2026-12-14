@@ -545,7 +545,31 @@ def build_definition_embed(entry: dict) -> discord.Embed | None:
 
 # all sorts of classes for specific functions
 # on_message() handler class
+def load_tts_abbreviations() -> dict[str, str]:
+    docs_dir = os.path.join(os.path.dirname(__file__), "docs")
+
+    def read_entries(filename: str) -> list[str]:
+        path = os.path.join(docs_dir, filename)
+        with open(path, "r", encoding="utf-8") as file:
+            return [line.strip() for line in file if line.strip() and not line.lstrip().startswith("#")]
+
+    abbreviations = read_entries("abbreviations.txt")
+    meanings = read_entries("meanings.txt")
+    if len(abbreviations) != len(meanings):
+        raise ValueError("TTS abbreviation and meaning files must have the same number of entries")
+
+    return dict(zip((item.lower() for item in abbreviations), meanings))
+
+
 class MessageHandlers:
+    TTS_ABBREVIATIONS = load_tts_abbreviations()
+    TTS_ABBREVIATION_PATTERN = re.compile(
+        r"\b(?:" + "|".join(
+            re.escape(abbreviation)
+            for abbreviation in sorted(TTS_ABBREVIATIONS, key=len, reverse=True)
+        ) + r")\b",
+        flags=re.IGNORECASE,
+    )
     TTS_NON_SPEECH_PATTERN = re.compile(
         r"<a?:[^:\s]+:\d+>|<#\d+>|"
         r"(?:https?://|www\.)\S+|(?<!@)\b[\w.-]+\.[a-zA-Z]{2,}(?:/\S*)?|"
@@ -581,6 +605,10 @@ class MessageHandlers:
             return
 
         readable_text = MessageHandlers.TTS_NON_SPEECH_PATTERN.sub(" ", message.content).strip()
+        readable_text = MessageHandlers.TTS_ABBREVIATION_PATTERN.sub(
+            lambda match: MessageHandlers.TTS_ABBREVIATIONS[match.group(0).lower()],
+            readable_text,
+        )
         if not readable_text:
             return
 
