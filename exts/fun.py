@@ -117,7 +117,7 @@ class Fun(commands.Cog):
 
     @commands.command(name='rps')
     async def rps(self, ctx, playerChoice: str=None):
-        if await in_heaven(ctx):
+        if await in_headquarters(ctx):
             if assert_cooldown("rps", ctx.author.id) != 0 :
                 return await error(ctx, f"Slow down there, bub! Command on cooldown for another {cooldown_remaining('rps', ctx.author.id)} seconds")
             if playerChoice is None:
@@ -150,7 +150,7 @@ class Fun(commands.Cog):
 
     @commands.command(name='trivia')
     async def trivia(self, ctx, type:str = None):
-        if await in_heaven(ctx):
+        if await in_headquarters(ctx):
             if assert_cooldown("trivia", ctx.author.id) != 0:
                 return await error(ctx, f"Slow down there, bub! Command on cooldown for another {cooldown_remaining('trivia', ctx.author.id)} seconds")
 
@@ -180,7 +180,7 @@ class Fun(commands.Cog):
             
     @commands.command(name='emulation')
     async def emulation(self, ctx, console: str = "guide"):
-        if await in_heaven(ctx):
+        if await in_headquarters(ctx):
             if console == "guide":
                 return await reply(ctx, "# __Emulation Wiki__\n\n## This is a wiki on how to get emulators for various systems set up on a PC!\n\n__**List of Valid Consoles**__ (enter as `.gojo emulation (console name)`)\n- NES\n- SNES\n- N64\n- GameCube\n- Wii\n- Wii U (enter as \"WiiU\")\n- GameBoy (enter as \"GB\")\n- GameBoy Color (enter as \"GBC\")\n- GameBoy Advance (enter as \"GBA\")\n- DS\n- 3DS\n- Switch\n- PS1\n- PS2\n- PS3\n- PSP\n- PS Vita (enter as \"PSVita\")\n- Master System (enter as \"MasterSystem\")\n- Genesis\n- Saturn\n- Dreamcast\n- Xbox")
             elif console.lower() not in self.consoles.keys():
@@ -192,7 +192,7 @@ class Fun(commands.Cog):
 
     @commands.command(name='deathbattle', aliases=['db'])
     async def deathbattle(self, ctx, member: discord.Member):
-        if await in_heaven(ctx):
+        if await in_headquarters(ctx):
             if self.currentFight:
                 return await error(ctx, f"There is currently a fight going on")
             if member.bot:
@@ -216,7 +216,7 @@ class Fun(commands.Cog):
 
     @commands.command(name='ship')
     async def ship(self, ctx: commands.Context, str1: str, str2: str):
-        if await in_heaven(ctx):
+        if await in_headquarters(ctx):
             half_str1 = str1[:len(str1) // 2 + 1] if len(str1) % 2 == 1 else str1[:len(str1) // 2]
             half_str2 = str2[len(str2) // 2 + 1:] if len(str2) % 2 == 1 else str2[len(str2) // 2:]
             merged_string = half_str1 + half_str2

@@ -1690,17 +1690,17 @@ def stolen_funds(userID: int, coins: int) -> bool:
     create_list("bank")
     return True
 
-async def in_heaven(ctx):
-    heaven = discord.utils.get(ctx.guild.channels, name='heaven')
-    if heaven is None:
-        heaven = discord.utils.get(ctx.guild.channels, name='wom-shenanigans')
-    if heaven is None:
+async def in_headquarters(ctx):
+    headquarters = discord.utils.get(ctx.guild.channels, name='headquarters')
+    if headquarters is None:
+        headquarters = discord.utils.get(ctx.guild.channels, name='wom-shenanigans')
+    if headquarters is None:
         await shark_react(ctx.message)
-        await reply(ctx, "ask for or make a heaven channel first, stupid")
+        await reply(ctx, "ask for or make a headquarters channel first, stupid")
         return False
-    if not ctx.message.channel.id == heaven.id:
+    if not ctx.message.channel.id == headquarters.id:
         await shark_react(ctx.message)
-        await reply(ctx, f"go to <#{heaven.id}>, jackass")
+        await reply(ctx, f"go to <#{headquarters.id}>, jackass")
         return False
     return True
 

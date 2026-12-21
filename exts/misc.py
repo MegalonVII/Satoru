@@ -92,7 +92,7 @@ class Miscellaneous(commands.Cog):
     
     @commands.command(name='uptime')
     async def uptime(self, ctx):
-        if await in_heaven(ctx):
+        if await in_headquarters(ctx):
             try:
                 await ctx.message.delete()
             except Exception:
