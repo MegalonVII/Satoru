@@ -19,8 +19,11 @@ class Events(commands.Cog):
         for item in self.information:
             setattr(self, item, load_info(item))
 
+        self._new_year_sent = set()
+
         # loops
         self.wish_birthday.start()
+        self.wish_new_year.start()
 
     @commands.Cog.listener()
     async def on_message(self, message):
@@ -162,12 +165,42 @@ class Events(commands.Cog):
 
                         self.bot.loop.create_task(remove_role_later(member, role))
 
+    @tasks.loop(seconds=1)
+    async def wish_new_year(self):
+        strip = self.bot.guilds[0]
+        timezone_groups = {}
+
+        for user_id in user_info.keys():
+            user_id = int(user_id)
+            if user_id == self.bot.user.id:
+                continue
+
+            timezone_name = user_info[user_id].get('timezone')
+            local_now = datetime.now(timezone(timezone_name))
+            if local_now.strftime('%m-%d %H:%M') != '01-01 00:00':
+                continue
+
+            member = strip.get_member(user_id)
+            if member.bot:
+                continue
+
+            year_key = (timezone_name, local_now.year)
+            if year_key in self._new_year_sent:
+                continue
+            timezone_groups.setdefault(year_key, []).append(member.mention)
+
+        for (timezone_name, year), mentions in timezone_groups.items():
+            self._new_year_sent.add((timezone_name, year))
+            await strip.system_channel.send(content=f'{" ".join(mentions)}\n# 🎉 Happy New Year! 🎉')
+
     @wish_birthday.before_loop
+    @wish_new_year.before_loop
     async def before_looping(self):
         await self.bot.wait_until_ready()
 
     def cog_unload(self):
         self.wish_birthday.cancel()
+        self.wish_new_year.cancel()
         if hasattr(self, '_role_removal_tasks'):
             for task in self._role_removal_tasks:
                 if not task.done():

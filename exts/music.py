@@ -6,7 +6,7 @@ import nacl # necessary for opus
 # davey included in requirements.txt but doesn't need to be imported (yet)
 
 from discord.ext import commands
-from colorama import Fore, Back, Style
+from colorama import Fore, Style
 from typing import Optional
 
 from utils import *

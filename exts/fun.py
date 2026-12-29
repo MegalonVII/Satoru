@@ -2,12 +2,9 @@ import discord
 import random
 import asyncio
 import requests
-import json
-import urllib.parse
 import pypokedex as dex
 
 from discord.ext import commands
-from datetime import timedelta
 
 from utils import *
 
